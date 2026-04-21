@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScreenShare — بث شاشتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME VIEW -->
+  <div id="view-home" class="view active">
+    <nav class="nav">
+      <div class="nav-logo">
+        <span class="logo-pulse"></span>
+        <span class="logo-text">ScreenShare</span>
+      </div>
+      <div class="nav-status" id="nav-status">
+        <span class="status-dot offline"></span>
+        <span>غير متصل</span>
+      </div>
+    </nav>
+
+    <main class="home-main">
+      <div class="hero">
+        <div class="hero-tag">بث مباشر · WebRTC</div>
+        <h1 class="hero-title">شارك شاشتك<br><span class="hero-accent">مع العالم</span></h1>
+        <p class="hero-sub">ابث شاشتك في ثوانٍ. بدون تثبيت. بدون تسجيل.</p>
+
+        <div class="hero-actions">
+          <button class="btn-broadcast" onclick="App.showBroadcast()">
+            <span class="btn-icon">◉</span>
+            ابدأ البث
+          </button>
+          <button class="btn-watch" onclick="App.scrollToRooms()">
+            <span class="btn-icon">▶</span>
+            شاهد الآن
+          </button>
+        </div>
+      </div>
+
+      <section class="rooms-section" id="rooms-section">
+        <div class="rooms-header">
+          <h2 class="rooms-title">الغرف النشطة</h2>
+          <span class="rooms-count" id="rooms-count">0 غرفة</span>
+        </div>
+
+        <div class="rooms-grid" id="rooms-grid">
+          <div class="no-rooms" id="no-rooms">
+            <div class="no-rooms-icon">◎</div>
+            <p>لا توجد بثوث نشطة حالياً</p>
+            <p class="no-rooms-sub">كن أول من يبث!</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BROADCAST SETUP -->
+  <div id="view-broadcast-setup" class="view">
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <button class="modal-back" onclick="App.goHome()">→ رجوع</button>
+        <h2 class="modal-title">إعداد البث</h2>
+
+        <div class="form-group">
+          <label>اسمك</label>
+          <input id="host-name" type="text" placeholder="مثال: أحمد" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label>اسم الغرفة</label>
+          <input id="room-name" type="text" placeholder="مثال: جلسة البرمجة" maxlength="50">
+        </div>
+
+        <div class="preview-box" id="local-preview-box">
+          <video id="local-preview" autoplay muted playsinline></video>
+          <div class="preview-placeholder" id="preview-placeholder">
+            <div class="pp-icon">⬛</div>
+            <p>اضغط لمعاينة الشاشة</p>
+          </div>
+        </div>
+
+        <button class="btn-select-screen" id="btn-select-screen" onclick="App.selectScreen()">
+          اختر الشاشة / النافذة
+        </button>
+
+        <button class="btn-go-live" id="btn-go-live" onclick="App.startBroadcast()" disabled>
+          <span class="live-dot"></span>
+          ابدأ البث الآن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BROADCAST LIVE VIEW -->
+  <div id="view-broadcasting" class="view">
+    <div class="live-layout">
+      <header class="live-header">
+        <div class="live-badge-wrap">
+          <span class="live-badge">● LIVE</span>
+          <span class="live-room-name" id="live-room-name"></span>
+        </div>
+        <div class="live-stats">
+          <span class="stat"><span class="stat-icon">👁</span> <span id="live-viewers">0</span> مشاهد</span>
+          <span class="stat-sep">·</span>
+          <span class="stat timer" id="live-timer">00:00</span>
+        </div>
+        <button class="btn-stop" onclick="App.stopBroadcast()">إيقاف البث</button>
+      </header>
+
+      <div class="live-body">
+        <div class="live-screen-wrap">
+          <video id="broadcast-preview" autoplay muted playsinline class="broadcast-screen"></video>
+          <div class="screen-overlay">
+            <span>معاينة بثك</span>
+          </div>
+        </div>
+
+        <aside class="live-sidebar">
+          <div class="sidebar-section">
+            <h3 class="sidebar-title">رابط الغرفة</h3>
+            <div class="room-link-box">
+              <code id="room-link-text"></code>
+              <button class="btn-copy" onclick="App.copyLink()">نسخ</button>
+            </div>
+            <div class="room-id-display">ID: <span id="live-room-id"></span></div>
+          </div>
+
+          <div class="sidebar-section">
+            <h3 class="sidebar-title">المشاهدون <span id="viewers-list-count">(0)</span></h3>
+            <ul class="viewers-list" id="viewers-list"></ul>
+          </div>
+
+          <div class="sidebar-section chat-section">
+            <h3 class="sidebar-title">الدردشة</h3>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-wrap">
+              <input id="chat-input-host" type="text" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter')App.sendChat()">
+              <button onclick="App.sendChat()">↑</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER VIEW -->
+  <div id="view-watching" class="view">
+    <div class="live-layout">
+      <header class="live-header">
+        <div class="live-badge-wrap">
+          <span class="watching-badge">▶ مشاهدة</span>
+          <span class="live-room-name" id="watch-room-name"></span>
+        </div>
+        <div class="live-stats">
+          <span class="stat"><span class="stat-icon">👁</span> <span id="watch-viewers">0</span> مشاهد</span>
+        </div>
+        <button class="btn-stop" onclick="App.leaveRoom()">مغادرة</button>
+      </header>
+
+      <div class="live-body">
+        <div class="live-screen-wrap" id="watch-screen-wrap">
+          <video id="remote-video" autoplay playsinline class="broadcast-screen"></video>
+          <div class="connecting-overlay" id="connecting-overlay">
+            <div class="spinner"></div>
+            <p>جاري الاتصال...</p>
+          </div>
+        </div>
+
+        <aside class="live-sidebar">
+          <div class="sidebar-section chat-section">
+            <h3 class="sidebar-title">الدردشة</h3>
+            <div class="chat-messages" id="chat-messages-viewer"></div>
+            <div class="chat-input-wrap">
+              <input id="chat-input-viewer" type="text" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter')App.sendChatViewer()">
+              <button onclick="App.sendChatViewer()">↑</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOIN MODAL -->
+  <div id="view-join" class="view">
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <button class="modal-back" onclick="App.goHome()">→ رجوع</button>
+        <h2 class="modal-title">انضم للمشاهدة</h2>
+        <div class="join-room-info" id="join-room-info"></div>
+        <div class="form-group">
+          <label>اسمك</label>
+          <input id="viewer-name" type="text" placeholder="مثال: سارة" maxlength="30">
+        </div>
+        <button class="btn-go-live" onclick="App.joinRoom()" style="background:#1D9E75">
+          <span>▶</span> انضم الآن
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
